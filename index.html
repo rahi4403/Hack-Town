@@ -1,0 +1,883 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Hackverse Town — Hack Community</title>
+  <meta name="description" content="Explore Hackverse Town, the interactive 2D retro pixel-art RPG hub for Hack Community — a student-led developer collective across India. Code. Collaborate. Conquer." />
+  <link rel="icon" type="image/png" href="assets/hc-logo.png" />
+
+  <!-- Crisp Retro + Modern Developer Typography -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=Press+Start+2P&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet" />
+
+  <link rel="stylesheet" href="css/styles.css" />
+</head>
+<body>
+  <!-- Fullscreen 16-Bit Pixel-Art World Canvas -->
+  <div id="worldShell" class="world-shell">
+    <canvas id="gameCanvas" aria-label="Hackverse Town interactive 2D pixel-art RPG map"></canvas>
+    <div class="crt-overlay" aria-hidden="true"></div>
+    <div class="vignette-overlay" aria-hidden="true"></div>
+  </div>
+
+  <!-- Matrix Rain Easter-Egg Overlay (triggered via Terminal `matrix` command) -->
+  <canvas id="matrixCanvas" class="matrix-canvas hidden" aria-hidden="true"></canvas>
+  <button type="button" id="matrixExitBtn" class="matrix-exit-btn hidden" aria-label="Exit Matrix rain mode">
+    EXIT MATRIX [ESC]
+  </button>
+
+  <!-- Top Quick-Jump Glassmorphic Navigation Bar -->
+  <header id="topNav" class="top-nav" aria-label="Hack Community quick navigation">
+    <button type="button" class="nav-brand" id="navHomeBtn" title="Center camera on HC Fountain Plaza">
+      <span class="hc-logo-mark nav-logo-mark" aria-hidden="true">
+        <svg viewBox="0 0 120 84" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <path d="M8 10H26V34H42V10H60V74H42V50H26V74H8V10Z" class="hc-h-path"/>
+          <path d="M108 26.5C101.2 15.6 89.2 9 75.5 9C66.2 9 57.5 12.2 50.8 17.6L44 26L44 58L50.8 66.4C57.5 71.8 66.2 75 75.5 75C89.2 75 101.2 68.4 108 57.5L92.6 49.4C88.8 54.8 82.6 58.2 75.5 58.2C67.4 58.2 60.4 53.6 57 46.8V37.2C60.4 30.4 67.4 25.8 75.5 25.8C82.6 25.8 88.8 29.2 92.6 34.6L108 26.5Z" class="hc-c-path"/>
+          <path d="M72.2 35.8L65.4 42L72.2 48.2" stroke="currentColor" stroke-width="4.2" stroke-linecap="round" stroke-linejoin="round" class="hc-code-stroke"/>
+          <path d="M87.4 35.8L94.2 42L87.4 48.2" stroke="currentColor" stroke-width="4.2" stroke-linecap="round" stroke-linejoin="round" class="hc-code-stroke"/>
+          <path d="M82.4 32.8L77.2 51.2" stroke="currentColor" stroke-width="4.2" stroke-linecap="round" stroke-linejoin="round" class="hc-code-stroke"/>
+        </svg>
+      </span>
+      <span class="nav-brand-text">
+        <strong>HACK</strong>
+        <small>COMMUNITY</small>
+      </span>
+    </button>
+
+    <!-- Dual-Mode Toggle: Playable World ↔ Classic View -->
+    <div class="view-mode-toggle" role="group" aria-label="Switch view mode">
+      <button type="button" class="view-mode-btn active" id="modeWorldBtn" data-mode="world" aria-pressed="true">Playable World</button>
+      <button type="button" class="view-mode-btn" id="modeClassicBtn" data-mode="classic" aria-pressed="false">Classic View</button>
+    </div>
+
+    <nav class="nav-links" aria-label="Buildings quick jump">
+      <button type="button" class="nav-link" data-jump="about">ABOUT</button>
+      <button type="button" class="nav-link" data-jump="events">EVENTS</button>
+      <button type="button" class="nav-link" data-jump="partners">PARTNERS</button>
+      <button type="button" class="nav-link" data-jump="contact">CONTACT</button>
+      <button type="button" class="nav-cta" data-jump="contact" data-subject="Join the Community">
+        JOIN US <span aria-hidden="true">→</span>
+      </button>
+    </nav>
+  </header>
+
+  <!-- Persistent Hanging Pull-Cord Light Switch (Theme & Accent Color Changer) -->
+  <div id="pullCordWidget" class="pull-cord-widget" aria-label="Theme and accent color switch">
+    <div class="cord-mount" title="Pull cord to switch theme & open colors">
+      <span class="cord-mount-screw"></span>
+      <span class="cord-mount-ring"></span>
+    </div>
+
+    <div id="cordPivot" class="cord-pivot">
+      <svg id="cordSvg" class="cord-svg" viewBox="0 0 60 250" width="60" height="250" aria-hidden="true">
+        <path id="cordPath" d="M30 0 Q30 80 30 155" fill="none" stroke="currentColor" stroke-width="2.6" stroke-dasharray="2 4.5" stroke-linecap="round"/>
+        <path id="cordCore" d="M30 0 Q30 80 30 155" fill="none" stroke="currentColor" stroke-width="1.2" opacity="0.55"/>
+        <g id="cordHandle" transform="translate(30, 155)">
+          <rect x="-5" y="-4" width="10" height="7" rx="3" class="cord-cap"/>
+          <path d="M-8 3 C-9 10, -10 18, -6 24 C-3 28, 3 28, 6 24 C10 18, 9 10, 8 3 Z" class="cord-bob"/>
+          <circle cx="-2.6" cy="11" r="2.2" fill="rgba(255,255,255,0.55)"/>
+          <g id="cordIconMoon" opacity="1">
+            <path d="M1.8 14.2 A4.3 4.3 0 1 1 -1.9 19.6 A3.2 3.2 0 1 0 1.8 14.2 Z" fill="currentColor" opacity="0.9"/>
+          </g>
+          <g id="cordIconSun" opacity="0">
+            <circle cx="0" cy="16.5" r="2.7" fill="currentColor"/>
+            <line x1="0" y1="11.8" x2="0" y2="10.2" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/>
+            <line x1="0" y1="22.8" x2="0" y2="21.2" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/>
+            <line x1="-5" y1="16.5" x2="-6.4" y2="16.5" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/>
+            <line x1="5" y1="16.5" x2="6.4" y2="16.5" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/>
+          </g>
+        </g>
+      </svg>
+
+      <button type="button" id="cordHitBtn" class="cord-hit-btn" aria-label="Pull light switch cord to toggle dark/light mode and accent colors" title="Pull down! (Night ↔ Day → Colors)"></button>
+    </div>
+
+    <button type="button" id="paletteToggleBtn" class="palette-toggle-btn" aria-label="Open accent color picker" aria-expanded="false" title="Customize accent color">
+      <span class="palette-swatch-dot"></span>
+    </button>
+
+    <div id="accentPicker" class="accent-picker" role="dialog" aria-label="Theme and accent color customizer" aria-hidden="true">
+      <div class="accent-picker-header">
+        <span class="pixel-label">THEME &amp; NEON</span>
+        <button type="button" id="closePickerBtn" class="icon-mini-btn" aria-label="Close color picker">×</button>
+      </div>
+
+      <div class="theme-mode-pills">
+        <button type="button" class="mode-pill" data-set-theme="dark">
+          <span aria-hidden="true">🌙</span> Night
+        </button>
+        <button type="button" class="mode-pill" data-set-theme="light">
+          <span aria-hidden="true">☀️</span> Day
+        </button>
+      </div>
+
+      <div class="accent-swatches" role="group" aria-label="Preset accent colors">
+        <button type="button" class="accent-swatch" data-color="#2563EB" data-name="Electric Blue" style="--swatch:#2563EB" title="Electric Blue"></button>
+        <button type="button" class="accent-swatch" data-color="#8B5CF6" data-name="Cyber Purple" style="--swatch:#8B5CF6" title="Cyber Purple"></button>
+        <button type="button" class="accent-swatch" data-color="#10B981" data-name="Matrix Green" style="--swatch:#10B981" title="Matrix Green"></button>
+        <button type="button" class="accent-swatch" data-color="#F59E0B" data-name="Solar Amber" style="--swatch:#F59E0B" title="Solar Amber"></button>
+        <button type="button" class="accent-swatch" data-color="#F43F5E" data-name="Neon Crimson" style="--swatch:#F43F5E" title="Neon Crimson"></button>
+      </div>
+
+      <div class="custom-hex-row">
+        <label class="color-input-wrap" title="Pick custom hex color">
+          <input type="color" id="customColorPicker" value="#2563EB" />
+          <span class="color-input-preview"></span>
+        </label>
+        <input type="text" id="customHexInput" class="hex-text-input" value="#2563EB" maxlength="7" spellcheck="false" aria-label="Custom hex color code" placeholder="#2563EB" />
+        <button type="button" id="applyHexBtn" class="hex-apply-btn">SET</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Corner Utility Dock (Bottom-Left): Audio Toggle + F3 Debug Toggle + Hint -->
+  <div id="worldHudLeft" class="hud-corner-left">
+    <button type="button" id="audioToggle" class="hud-icon-btn" aria-pressed="false" aria-label="Toggle retro sound effects" title="Retro SFX (Muted by default)">
+      <svg id="audioIconOff" viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+        <line x1="23" y1="9" x2="17" y2="15"></line>
+        <line x1="17" y1="9" x2="23" y2="15"></line>
+      </svg>
+      <svg id="audioIconOn" class="hidden" viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+        <path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path>
+        <path d="M19.07 4.93a10 10 0 0 1 0 14.14"></path>
+      </svg>
+    </button>
+
+    <button type="button" id="weatherToggleBtn" class="hud-pill-btn" aria-pressed="false" aria-label="Toggle campus weather between clear and rain" title="Weather: Clear | Rain">
+      <span id="weatherIcon" aria-hidden="true">☀</span>
+      <span id="weatherLabel">CLEAR</span>
+    </button>
+
+    <button type="button" id="bugCounterChip" class="hud-pill-btn bug-counter-chip" title="Hidden bugs scattered across Hackverse Town — walk into or press SPACE to squash!">
+      <span aria-hidden="true">🐛</span>
+      <span id="bugCounterText">Bugs Fixed: 0/3</span>
+    </button>
+
+    <button type="button" id="passportBtn" class="hud-pill-btn passport-chip" title="Open Hackverse Passport badges">
+      <span aria-hidden="true">🛂</span>
+      <span id="passportText">0/4</span>
+    </button>
+
+    <button type="button" id="postcardBtn" class="hud-icon-btn" aria-label="Open postcard screenshot mode" title="Postcard / Screenshot Mode">
+      <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"></path>
+        <circle cx="12" cy="13" r="4"></circle>
+      </svg>
+    </button>
+
+    <button type="button" id="debugToggleBtn" class="hud-pill-btn" aria-pressed="false" title="Toggle dev inspector (F3)">
+      <span class="dot-live"></span> F3
+    </button>
+
+    <div class="hud-controls-chip desktop-only">
+      <kbd>WASD</kbd> Move <span class="sep">·</span> <kbd>SPACE</kbd>/<kbd>E</kbd> Interact
+    </div>
+  </div>
+
+  <!-- Cyber-Radar Mini-Map (Bottom-Right, Click-to-Teleport, Collapsible on Mobile) -->
+  <aside id="minimapWrap" class="minimap-wrap" aria-label="Hackverse Town cyber-radar minimap">
+    <div class="minimap-header">
+      <span class="radar-title"><span class="radar-dot"></span> RADAR</span>
+      <span id="minimapZone" class="minimap-zone">PLAZA</span>
+      <button type="button" id="radarToggleBtn" class="radar-collapse-btn" aria-label="Toggle radar minimap" aria-expanded="true" title="Collapse/expand radar">▾</button>
+    </div>
+    <div id="minimapBody" class="minimap-body">
+      <canvas id="minimapCanvas" width="160" height="120" title="Click any glowing building dot to warp!"></canvas>
+      <div class="minimap-hint">Click a dot to warp</div>
+    </div>
+  </aside>
+
+  <!-- Quick Pixel-Warp Screen Flash -->
+  <div id="warpFlash" class="warp-flash" aria-hidden="true"></div>
+
+  <!-- Postcard / Screenshot Mode Overlay -->
+  <div id="postcardOverlay" class="postcard-overlay hidden" role="dialog" aria-label="Postcard screenshot mode">
+    <div class="postcard-frame">
+      <div class="postcard-window"></div>
+      <div class="postcard-banner">
+        <div>
+          <strong class="postcard-title">Greetings from Hackverse Town! • Hack Community</strong>
+          <small class="postcard-sub">Code. Collaborate. Conquer.</small>
+        </div>
+        <div class="postcard-actions">
+          <button type="button" id="postcardDownloadBtn" class="btn-primary btn-sm">Download PNG ↓</button>
+          <button type="button" id="postcardCloseBtn" class="btn-ghost btn-sm">Close [ESC]</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Retro NPC Speech Bubble Dialog (shown when pressing SPACE near Ishika or Ritam) -->
+  <div id="npcDialog" class="npc-dialog hidden" role="dialog" aria-label="Team member greeting">
+    <img id="npcDialogAvatar" src="assets/ishika.jpg" alt="" class="npc-dialog-avatar" />
+    <div class="npc-dialog-body">
+      <div class="npc-dialog-head">
+        <strong id="npcDialogName">Ishika Pandey</strong>
+        <span id="npcDialogRole" class="npc-dialog-role">Core Team / Organizer</span>
+      </div>
+      <p id="npcDialogText">“Hey! Working on your first build? Check out OpenVerse Arena!”</p>
+      <div class="npc-dialog-actions">
+        <button type="button" id="npcViewCardBtn" class="btn-primary btn-sm">View Contact Card →</button>
+        <button type="button" id="npcCloseBtn" class="btn-ghost btn-sm">Close [ESC]</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- [F3] Toggleable Dev Inspector Overlay -->
+  <aside id="debugOverlay" class="debug-overlay hidden" aria-label="Developer inspector">
+    <div class="debug-title">DEV INSPECTOR <span class="debug-key">[F3]</span></div>
+    <div class="debug-grid">
+      <span>FPS</span><strong id="dbgFps">60</strong>
+      <span>Player Pos</span><strong id="dbgPlayer">512, 430</strong>
+      <span>Cam Pos</span><strong id="dbgCam">0, 0</strong>
+      <span>State</span><strong id="dbgState">IDLE</strong>
+      <span>Tile</span><strong id="dbgTile">32, 26</strong>
+      <span>Zone</span><strong id="dbgZone">HC Plaza</strong>
+      <span>Theme</span><strong id="dbgTheme">dark</strong>
+      <span>Accent</span><strong id="dbgAccent">#2563EB</strong>
+    </div>
+  </aside>
+
+  <!-- Responsive Touch / Mobile Controls -->
+  <div id="touchControls" class="touch-controls" aria-label="Touch movement controls">
+    <div class="dpad" role="group" aria-label="Directional pad">
+      <button type="button" class="dpad-btn dpad-up" data-dir="up" aria-label="Walk up">▲</button>
+      <button type="button" class="dpad-btn dpad-left" data-dir="left" aria-label="Walk left">◀</button>
+      <span class="dpad-center"></span>
+      <button type="button" class="dpad-btn dpad-right" data-dir="right" aria-label="Walk right">▶</button>
+      <button type="button" class="dpad-btn dpad-down" data-dir="down" aria-label="Walk down">▼</button>
+    </div>
+
+    <button type="button" id="touchActionBtn" class="touch-action-btn" aria-label="Interact with nearby building">
+      <span>A</span>
+      <small id="touchActionLabel">USE</small>
+    </button>
+  </div>
+
+  <!-- Start Screen Translucent Overlay -->
+  <section id="startScreen" class="start-screen" aria-label="Welcome to Hackverse Town">
+    <div class="start-card">
+      <div class="start-badge">
+        <span class="pulse-dot"></span>
+        <span>HACKVERSE TOWN · LIVE 2D CAMPUS</span>
+      </div>
+
+      <div class="start-logo-lockup">
+        <div class="hc-logo-mark start-logo-mark" aria-hidden="true">
+          <svg viewBox="0 0 120 84" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <path d="M8 10H26V34H42V10H60V74H42V50H26V74H8V10Z" class="hc-h-path"/>
+            <path d="M108 26.5C101.2 15.6 89.2 9 75.5 9C66.2 9 57.5 12.2 50.8 17.6L44 26L44 58L50.8 66.4C57.5 71.8 66.2 75 75.5 75C89.2 75 101.2 68.4 108 57.5L92.6 49.4C88.8 54.8 82.6 58.2 75.5 58.2C67.4 58.2 60.4 53.6 57 46.8V37.2C60.4 30.4 67.4 25.8 75.5 25.8C82.6 25.8 88.8 29.2 92.6 34.6L108 26.5Z" class="hc-c-path"/>
+            <path d="M72.2 35.8L65.4 42L72.2 48.2" stroke="currentColor" stroke-width="4.2" stroke-linecap="round" stroke-linejoin="round" class="hc-code-stroke"/>
+            <path d="M87.4 35.8L94.2 42L87.4 48.2" stroke="currentColor" stroke-width="4.2" stroke-linecap="round" stroke-linejoin="round" class="hc-code-stroke"/>
+            <path d="M82.4 32.8L77.2 51.2" stroke="currentColor" stroke-width="4.2" stroke-linecap="round" stroke-linejoin="round" class="hc-code-stroke"/>
+          </svg>
+        </div>
+        <h1 class="start-title">
+          <span class="title-hack">HACK</span>
+          <span class="title-community">COMMUNITY</span>
+        </h1>
+      </div>
+
+      <p class="start-tagline">Code. Collaborate. Conquer.</p>
+
+      <p class="start-subtitle">
+        A student-led developer collective hosting national-level hackathons, live build sprints, and collaborative tech events for curious builders across India.
+      </p>
+
+      <div class="start-actions">
+        <button type="button" id="enterBtn" class="btn-primary start-enter-btn">
+          <span>ENTER HACKVERSE</span>
+          <span class="btn-arrow" aria-hidden="true">→</span>
+        </button>
+        <button type="button" id="enterClassicBtn" class="btn-ghost start-classic-btn">
+          Classic View
+        </button>
+      </div>
+
+      <div class="start-hints">
+        <span><kbd>WASD</kbd> / <kbd>↑↓←→</kbd> Walk</span>
+        <span><kbd>SPACE</kbd> / <kbd>E</kbd> Interact</span>
+        <span><kbd>F3</kbd> Dev Inspector</span>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= CLASSIC VIEW (Spacious Multi-Section Glassmorphic Site) ================= -->
+  <main id="classicView" class="classic-view hidden" aria-label="Hack Community Classic View">
+    <div class="classic-inner">
+      <!-- Hero -->
+      <section class="classic-hero glass-card">
+        <div class="classic-hero-logo hc-logo-mark" aria-hidden="true">
+          <svg viewBox="0 0 120 84" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <path d="M8 10H26V34H42V10H60V74H42V50H26V74H8V10Z" class="hc-h-path"/>
+            <path d="M108 26.5C101.2 15.6 89.2 9 75.5 9C66.2 9 57.5 12.2 50.8 17.6L44 26L44 58L50.8 66.4C57.5 71.8 66.2 75 75.5 75C89.2 75 101.2 68.4 108 57.5L92.6 49.4C88.8 54.8 82.6 58.2 75.5 58.2C67.4 58.2 60.4 53.6 57 46.8V37.2C60.4 30.4 67.4 25.8 75.5 25.8C82.6 25.8 88.8 29.2 92.6 34.6L108 26.5Z" class="hc-c-path"/>
+            <path d="M72.2 35.8L65.4 42L72.2 48.2" stroke="currentColor" stroke-width="4.2" stroke-linecap="round" stroke-linejoin="round" class="hc-code-stroke"/>
+            <path d="M87.4 35.8L94.2 42L87.4 48.2" stroke="currentColor" stroke-width="4.2" stroke-linecap="round" stroke-linejoin="round" class="hc-code-stroke"/>
+            <path d="M82.4 32.8L77.2 51.2" stroke="currentColor" stroke-width="4.2" stroke-linecap="round" stroke-linejoin="round" class="hc-code-stroke"/>
+          </svg>
+        </div>
+        <span class="start-badge classic-badge">
+          <span class="pulse-dot"></span>
+          <span>PAN-INDIA STUDENT DEVELOPER COLLECTIVE</span>
+        </span>
+        <h1>Code. Collaborate. Conquer.</h1>
+        <p class="classic-lead">
+          A student-led developer collective hosting national-level hackathons, live build sprints, and collaborative tech events for curious builders across India.
+        </p>
+        <div class="classic-hero-actions">
+          <button type="button" class="btn-primary" id="classicToWorldBtn">
+            <span>EXPLORE PLAYABLE WORLD</span>
+            <span aria-hidden="true">→</span>
+          </button>
+          <a href="#classic-events" class="btn-ghost">Browse Events</a>
+          <a href="#classic-contact" class="btn-ghost">Contact Team</a>
+        </div>
+      </section>
+
+      <!-- Ticker -->
+      <div class="classic-ticker" aria-hidden="true">
+        <div class="classic-ticker-track">
+          <span>PAST: OPENVERSE NATIONAL HACKATHON &nbsp;•&nbsp; NEXT SPRINT: COMING SOON &nbsp;•&nbsp; PAN-INDIA DEVELOPER COLLECTIVE &nbsp;•&nbsp;</span>
+          <span>PAST: OPENVERSE NATIONAL HACKATHON &nbsp;•&nbsp; NEXT SPRINT: COMING SOON &nbsp;•&nbsp; PAN-INDIA DEVELOPER COLLECTIVE &nbsp;•&nbsp;</span>
+        </div>
+      </div>
+
+      <!-- About -->
+      <section id="classic-about" class="classic-section glass-panel">
+        <span class="modal-eyebrow">ABOUT HQ</span>
+        <h2 class="classic-heading">Built by builders, for builders.</h2>
+        <div class="classic-about-slot"></div>
+      </section>
+
+      <!-- Events -->
+      <section id="classic-events" class="classic-section glass-panel">
+        <span class="modal-eyebrow">EVENTS</span>
+        <h2 class="classic-heading">Hackathons &amp; Live Build Sprints</h2>
+        <div class="classic-events-slot"></div>
+      </section>
+
+      <!-- Partners -->
+      <section id="classic-partners" class="classic-section glass-panel">
+        <span class="modal-eyebrow">PARTNERS HALL</span>
+        <h2 class="classic-heading">Communities &amp; Collaborators</h2>
+        <div class="classic-partners-slot"></div>
+      </section>
+
+      <!-- Contact -->
+      <section id="classic-contact" class="classic-section glass-panel">
+        <span class="modal-eyebrow">CONTACT DESK</span>
+        <h2 class="classic-heading">Let's Build Something Together</h2>
+        <div class="classic-contact-slot"></div>
+      </section>
+
+      <footer class="classic-footer">
+        <span>© Hack Community · Code. Collaborate. Conquer.</span>
+        <button type="button" class="btn-ghost btn-sm" id="classicTerminalBtn">&gt;_ Open CLI Terminal</button>
+      </footer>
+    </div>
+  </main>
+
+  <!-- Glassmorphic Building Modal System -->
+  <div id="modalBackdrop" class="modal-backdrop" aria-hidden="true">
+    <div id="modalDialog" class="modal-dialog" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+      <div class="modal-glow-bar"></div>
+
+      <header class="modal-header">
+        <div class="modal-heading-group">
+          <span id="modalEyebrow" class="modal-eyebrow">ABOUT HQ</span>
+          <h2 id="modalTitle" class="modal-title">Built by builders, for builders.</h2>
+        </div>
+        <button type="button" id="modalCloseBtn" class="modal-close-btn" aria-label="Close modal (ESC)">
+          <span>ESC</span>
+          <span class="close-x" aria-hidden="true">×</span>
+        </button>
+      </header>
+
+      <div id="modalBody" class="modal-body"></div>
+    </div>
+  </div>
+
+  <!-- Toast Notification Container -->
+  <div id="toastContainer" class="toast-container" aria-live="polite" aria-atomic="true"></div>
+
+  <!-- ================= MODAL CONTENT TEMPLATES ================= -->
+
+  <!-- Building 1: ABOUT HQ -->
+  <template id="tpl-about">
+    <div class="modal-stack">
+      <div class="prose-block">
+        <p>
+          Hack Community started with a simple realization: the best way to grow as a developer isn't just by watching tutorials or reading documentation—it's by building real things under pressure alongside people who care just as much as you do.
+        </p>
+        <p>
+          We are a student-led developer collective dedicated to organizing high-energy, national-level hackathons, live build sprints, and collaborative tech events for curious minds across India. Whether you're shipping your very first web app or deploying an AI-powered prototype, we create spaces where experimentation is encouraged, teamwork comes first, and great ideas get the spotlight they deserve.
+        </p>
+        <p>
+          Through our flagship events and collaborations with leading developer communities, we bring together student innovators, designers, and engineers to solve real-world problems and pitch live in front of industry judges. Our mission is straightforward: make competitive building accessible, mentorship-driven, and genuinely rewarding for everyone who shows up to code.
+        </p>
+      </div>
+
+      <div class="section-divider">
+        <span class="pixel-label">CORE TEAM</span>
+      </div>
+
+      <div class="team-grid">
+        <article class="glass-card team-card">
+          <div class="team-card-top">
+            <img src="assets/ishika.jpg" alt="Ishika Pandey" class="team-photo photo-ishika" />
+            <div>
+              <h3>Ishika Pandey</h3>
+              <p class="role-tag">Core Team / Organizer</p>
+            </div>
+          </div>
+          <div class="contact-list">
+            <a href="tel:6296528421" class="contact-chip">
+              <span class="chip-icon">☎</span>
+              <span>6296528421</span>
+            </a>
+            <a href="mailto:rahi7102005@gmail.com" class="contact-chip">
+              <span class="chip-icon">✉</span>
+              <span>rahi7102005@gmail.com</span>
+            </a>
+            <a href="https://www.linkedin.com/in/ishika-pandey-3b9700366/" target="_blank" rel="noopener noreferrer" class="contact-chip chip-accent">
+              <span class="chip-icon">in</span>
+              <span>LinkedIn Profile ↗</span>
+            </a>
+          </div>
+        </article>
+
+        <article class="glass-card team-card">
+          <div class="team-card-top">
+            <img src="assets/ritam.jpg" alt="Ritam Pal" class="team-photo photo-ritam" />
+            <div>
+              <h3>Ritam Pal</h3>
+              <p class="role-tag">Core Team / Organizer</p>
+            </div>
+          </div>
+          <div class="contact-list">
+            <a href="tel:6290721531" class="contact-chip">
+              <span class="chip-icon">☎</span>
+              <span>6290 721 531</span>
+            </a>
+            <a href="mailto:ritamesh2006@gmail.com" class="contact-chip">
+              <span class="chip-icon">✉</span>
+              <span>ritamesh2006@gmail.com</span>
+            </a>
+            <a href="https://www.linkedin.com/in/ritam-pal-6a7809253/" target="_blank" rel="noopener noreferrer" class="contact-chip chip-accent">
+              <span class="chip-icon">in</span>
+              <span>LinkedIn Profile ↗</span>
+            </a>
+          </div>
+        </article>
+      </div>
+    </div>
+  </template>
+
+  <!-- Building 2: OPENVERSE ARENA (Events + `+` Add Event Feature) -->
+  <template id="tpl-events">
+    <div class="modal-stack">
+      <div class="events-toolbar">
+        <div class="filter-tabs" role="tablist" aria-label="Filter events">
+          <button type="button" class="filter-tab active" role="tab" aria-selected="true" data-filter="all">All</button>
+          <button type="button" class="filter-tab" role="tab" aria-selected="false" data-filter="past">Past Events</button>
+          <button type="button" class="filter-tab" role="tab" aria-selected="false" data-filter="upcoming">Upcoming</button>
+        </div>
+
+        <button type="button" class="add-event-fab" data-action="toggle-add-event" title="Add a new event" aria-label="Add new event">
+          <span class="plus-glyph" aria-hidden="true">+</span>
+          <span>ADD EVENT</span>
+        </button>
+      </div>
+
+      <!-- Inline Add-Event Form (shown when `+` button is clicked) -->
+      <form class="glass-card add-event-form hidden" data-role="add-event-form" novalidate>
+        <div class="add-event-head">
+          <span class="pixel-label">NEW EVENT</span>
+          <button type="button" class="icon-mini-btn" data-action="cancel-add-event" aria-label="Cancel add event">×</button>
+        </div>
+        <div class="form-row-2">
+          <label class="field">
+            <span>Event Name *</span>
+            <input type="text" name="eventName" placeholder="e.g. HackSprint 2027" required />
+          </label>
+          <label class="field">
+            <span>Event Link (URL) *</span>
+            <input type="url" name="eventLink" placeholder="https://unstop.com/..." required />
+          </label>
+        </div>
+        <div class="add-event-bottom">
+          <label class="field add-event-cat">
+            <span>Category</span>
+            <select name="eventCategory">
+              <option value="upcoming">Upcoming</option>
+              <option value="past">Past Events</option>
+            </select>
+          </label>
+          <button type="submit" class="btn-primary btn-sm">
+            <span>SAVE EVENT</span>
+            <span aria-hidden="true">+</span>
+          </button>
+        </div>
+        <small class="field-error" data-role="add-event-error"></small>
+      </form>
+
+      <div class="events-grid" data-role="events-grid">
+        <article class="glass-card event-card event-featured" data-category="past">
+          <div class="event-card-head">
+            <span class="status-badge status-completed">COMPLETED • NATIONAL HACKATHON</span>
+            <span class="partner-pill">In collaboration with React Kolkata</span>
+          </div>
+          <h3>OpenVerse National Hackathon</h3>
+          <p>
+            Our flagship national-level hackathon bringing together student innovators, designers, and developers across India to ideate, build working prototypes, and pitch live before industry judges.
+          </p>
+          <div class="event-card-foot">
+            <a href="https://unstop.com/p/openverse-national-hackathon-hack-community-1801277" target="_blank" rel="noopener noreferrer" class="btn-primary btn-sm">
+              <span>VIEW ON UNSTOP</span>
+              <span aria-hidden="true">↗</span>
+            </a>
+          </div>
+        </article>
+
+        <article class="glass-card event-card event-teaser" data-category="upcoming">
+          <div class="event-card-head">
+            <span class="status-badge status-upcoming">UPCOMING • LIVE SPRINT</span>
+          </div>
+          <h3>Coming Soon — Next Build Sprint</h3>
+          <p>
+            A fast-paced, mentorship-driven live coding sprint crafted for builders who love shipping prototypes against the clock. Dates and problem statements dropping soon.
+          </p>
+          <div class="event-card-foot">
+            <button type="button" class="btn-ghost btn-sm" data-open-modal="contact" data-subject="Join the Community">
+              Get Notified →
+            </button>
+          </div>
+        </article>
+
+        <article class="glass-card event-card event-teaser" data-category="upcoming">
+          <div class="event-card-head">
+            <span class="status-badge status-upcoming">TEASER • FLAGSHIP</span>
+          </div>
+          <h3>Season 2 Flagship Hackathon (TBD)</h3>
+          <p>
+            Bigger tracks, sharper problem statements, and national community energy. Stay tuned as we announce Season 2 partners, prizes, and registration timelines.
+          </p>
+          <div class="event-card-foot">
+            <button type="button" class="btn-ghost btn-sm" data-open-modal="partners">
+              Sponsor / Partner →
+            </button>
+          </div>
+        </article>
+      </div>
+    </div>
+  </template>
+
+  <!-- Building 3: PARTNERS HALL -->
+  <template id="tpl-partners">
+    <div class="modal-stack">
+      <div class="section-divider top-tight">
+        <span class="pixel-label">FEATURED COLLABORATION PARTNER</span>
+      </div>
+
+      <article class="glass-card partner-featured">
+        <div class="partner-badge-logo" aria-hidden="true">
+          <span>RK</span>
+        </div>
+        <div class="partner-info">
+          <span class="status-badge status-partner">OPENVERSE PARTNER</span>
+          <h3>React Kolkata</h3>
+          <p class="partner-quote">“Official collaboration partner for OpenVerse National Hackathon.”</p>
+          <div class="partner-actions">
+            <a href="https://www.linkedin.com/showcase/react-kolkata/home/" target="_blank" rel="noopener noreferrer" class="btn-primary btn-sm">
+              <span>VISIT REACT KOLKATA</span>
+              <span aria-hidden="true">↗</span>
+            </a>
+          </div>
+        </div>
+      </article>
+
+      <article class="glass-card cta-banner">
+        <div>
+          <span class="pixel-label">COLLABORATE WITH US</span>
+          <h3>Become a Partner</h3>
+          <p>
+            Are you a college club, developer community, or tech sponsor looking to empower curious student builders across India? Let's co-host the next hackathon, sprint, or workshop together.
+          </p>
+        </div>
+        <div class="cta-banner-actions">
+          <a href="mailto:hackcommunity7256@gmail.com?subject=Partnership%20%2F%20Collaboration%20with%20Hack%20Community" class="btn-primary">
+            <span>EMAIL US</span>
+            <span aria-hidden="true">→</span>
+          </a>
+          <button type="button" class="btn-ghost" data-open-modal="contact" data-subject="Sponsorship">
+            Open Contact Desk
+          </button>
+        </div>
+      </article>
+    </div>
+  </template>
+
+  <!-- Building 4: CONTACT DESK (with Real Portraits for Ishika & Ritam!) -->
+  <template id="tpl-contact">
+    <div class="modal-stack">
+      <div class="contact-hero glass-card">
+        <div>
+          <span class="pixel-label">OFFICIAL EMAIL</span>
+          <a href="mailto:hackcommunity7256@gmail.com" class="official-email">hackcommunity7256@gmail.com</a>
+        </div>
+        <div class="email-actions">
+          <button type="button" class="btn-ghost btn-sm" data-action="copy-email" data-copy="hackcommunity7256@gmail.com">
+            <span>COPY EMAIL</span>
+          </button>
+          <a href="mailto:hackcommunity7256@gmail.com" class="btn-primary btn-sm">
+            <span>MAILTO ↗</span>
+          </a>
+        </div>
+      </div>
+
+      <div class="contact-layout">
+        <form class="glass-card contact-form" data-role="contact-form" novalidate>
+          <div class="section-divider top-tight">
+            <span class="pixel-label">SEND A TRANSMISSION</span>
+          </div>
+
+          <div class="form-row-2">
+            <label class="field">
+              <span>Name *</span>
+              <input type="text" name="name" placeholder="Your name" required />
+              <small class="field-error" data-err="name"></small>
+            </label>
+            <label class="field">
+              <span>Email *</span>
+              <input type="email" name="email" placeholder="you@example.com" required />
+              <small class="field-error" data-err="email"></small>
+            </label>
+          </div>
+
+          <label class="field">
+            <span>Subject</span>
+            <select name="subject">
+              <option value="Event Collaboration">Event Collaboration</option>
+              <option value="Sponsorship">Sponsorship</option>
+              <option value="Join the Community">Join the Community</option>
+              <option value="General Inquiry">General Inquiry</option>
+            </select>
+          </label>
+
+          <label class="field">
+            <span>Message *</span>
+            <textarea name="message" rows="4" placeholder="Tell us about your idea, event, or how you'd like to collaborate..." required></textarea>
+            <small class="field-error" data-err="message"></small>
+          </label>
+
+          <button type="submit" class="btn-primary btn-full" data-role="cf-submit">
+            <span>SEND MESSAGE</span>
+            <span class="btn-arrow" aria-hidden="true">→</span>
+          </button>
+
+          <div class="form-success hidden" data-role="cf-success" role="status">
+            <div class="success-icon">✓</div>
+            <div>
+              <strong>Message queued for Hack Community!</strong>
+              <p>Thanks for reaching out! We'll get back to you soon—or email <a href="mailto:hackcommunity7256@gmail.com">hackcommunity7256@gmail.com</a> directly.</p>
+            </div>
+            <button type="button" class="btn-ghost btn-sm" data-role="cf-reset">Send Another</button>
+          </div>
+        </form>
+
+        <aside class="contact-side">
+          <div class="section-divider top-tight">
+            <span class="pixel-label">CORE TEAM</span>
+          </div>
+
+          <div class="glass-card mini-team-card">
+            <div class="mini-team-head">
+              <img src="assets/ishika.jpg" alt="Ishika Pandey" class="team-photo team-photo-sm photo-ishika" />
+              <div>
+                <strong>Ishika Pandey</strong>
+                <small class="role-tag">Core Team / Organizer</small>
+              </div>
+            </div>
+            <a href="tel:6296528421">☎ 6296528421</a>
+            <a href="mailto:rahi7102005@gmail.com">✉ rahi7102005@gmail.com</a>
+            <a href="https://www.linkedin.com/in/ishika-pandey-3b9700366/" target="_blank" rel="noopener noreferrer" class="accent-link">LinkedIn ↗</a>
+          </div>
+
+          <div class="glass-card mini-team-card">
+            <div class="mini-team-head">
+              <img src="assets/ritam.jpg" alt="Ritam Pal" class="team-photo team-photo-sm photo-ritam" />
+              <div>
+                <strong>Ritam Pal</strong>
+                <small class="role-tag">Core Team / Organizer</small>
+              </div>
+            </div>
+            <a href="tel:6290721531">☎ 6290 721 531</a>
+            <a href="mailto:ritamesh2006@gmail.com">✉ ritamesh2006@gmail.com</a>
+            <a href="https://www.linkedin.com/in/ritam-pal-6a7809253/" target="_blank" rel="noopener noreferrer" class="accent-link">LinkedIn ↗</a>
+          </div>
+        </aside>
+      </div>
+    </div>
+  </template>
+
+  <!-- Building 5: NOTICE BOARD / UPCOMING GATE -->
+  <template id="tpl-notice">
+    <div class="modal-stack">
+      <div class="notice-board-grid">
+        <article class="glass-card notice-pin">
+          <span class="pin-badge">NEXT UP</span>
+          <h3>Coming Soon — Next Build Sprint</h3>
+          <p>Short, intense, hands-on sprint session where teams build &amp; ship together. Watch this gate for the official countdown.</p>
+          <button type="button" class="btn-ghost btn-sm" data-open-modal="events">Open Events Arena →</button>
+        </article>
+
+        <article class="glass-card notice-pin">
+          <span class="pin-badge">SEASON 2</span>
+          <h3>Season 2 Flagship Hackathon (TBD)</h3>
+          <p>Following the OpenVerse National Hackathon, we're cooking up our next flagship national edition with bigger energy and fresh tracks.</p>
+          <button type="button" class="btn-ghost btn-sm" data-open-modal="events">View Teasers →</button>
+        </article>
+
+        <article class="glass-card notice-pin notice-wide">
+          <span class="pin-badge">OPEN CALL</span>
+          <h3>Calling Student Builders, Clubs &amp; Mentors</h3>
+          <p>Want to collaborate on campus events, sponsor a track, or join the Hack Community builder network? Step over to the Contact Desk or drop us a message directly.</p>
+          <div class="notice-actions">
+            <button type="button" class="btn-primary btn-sm" data-open-modal="contact" data-subject="Join the Community">
+              JOIN THE COMMUNITY →
+            </button>
+            <button type="button" class="btn-ghost btn-sm" data-open-modal="partners">
+              PARTNERS HALL
+            </button>
+          </div>
+        </article>
+      </div>
+    </div>
+  </template>
+
+  <!-- Easter Egg: CLI TERMINAL ARCADE CABINET -->
+  <template id="tpl-terminal">
+    <div class="terminal-shell">
+      <div class="terminal-topbar">
+        <span class="term-dots"><i></i><i></i><i></i></span>
+        <span class="term-path">builder@hackverse: ~/campus</span>
+      </div>
+      <div class="terminal-output" id="termOutput" role="log" aria-live="polite"></div>
+      <form class="terminal-input-row" id="termForm" autocomplete="off">
+        <span class="term-prompt">builder@hackverse:~$</span>
+        <input type="text" id="termInput" class="term-input" placeholder="type 'help' and press Enter..." spellcheck="false" />
+      </form>
+      <div class="terminal-quick-cmds">
+        <button type="button" class="cmd-chip" data-cmd="help">help</button>
+        <button type="button" class="cmd-chip" data-cmd="about">about</button>
+        <button type="button" class="cmd-chip" data-cmd="events">events</button>
+        <button type="button" class="cmd-chip" data-cmd="partners">partners</button>
+        <button type="button" class="cmd-chip" data-cmd="contact">contact</button>
+        <button type="button" class="cmd-chip" data-cmd="matrix">matrix</button>
+        <button type="button" class="cmd-chip" data-cmd="clear">clear</button>
+      </div>
+    </div>
+  </template>
+
+  <!-- Interactive Builders' Wall (Guestbook) -->
+  <template id="tpl-wall">
+    <div class="modal-stack">
+      <form id="wallForm" class="glass-card wall-form" novalidate>
+        <div class="section-divider top-tight">
+          <span class="pixel-label">SIGN THE BUILDERS' WALL</span>
+        </div>
+        <div class="form-row-2">
+          <label class="field">
+            <span>Your Name</span>
+            <input type="text" id="wallAuthor" maxlength="24" placeholder="Anonymous Builder" />
+          </label>
+          <label class="field">
+            <span>Sticker</span>
+            <select id="wallSticker">
+              <option value="🚀">🚀 Rocket</option>
+              <option value="🔥">🔥 Fire</option>
+              <option value="💻">💻 Dev</option>
+              <option value="☕">☕ Chai</option>
+              <option value="✨">✨ Spark</option>
+              <option value="⚡">⚡ Bolt</option>
+            </select>
+          </label>
+        </div>
+        <div class="wall-submit-row">
+          <label class="field wall-note-field">
+            <span>1-Line Note *</span>
+            <input type="text" id="wallNote" maxlength="100" placeholder="Was here — shipping my first React app!" required />
+          </label>
+          <button type="submit" class="btn-primary btn-sm">
+            <span>POST NOTE</span>
+            <span aria-hidden="true">→</span>
+          </button>
+        </div>
+        <small class="field-error" id="wallErr"></small>
+      </form>
+
+      <div id="wallNotesGrid" class="wall-notes-grid"></div>
+    </div>
+  </template>
+
+  <!-- Spawn-Point Avatar Customizer Kiosk -->
+  <template id="tpl-wardrobe">
+    <div class="modal-stack">
+      <div class="wardrobe-layout">
+        <div class="glass-card wardrobe-preview-card">
+          <span class="pixel-label">LIVE PREVIEW</span>
+          <canvas id="wardrobePreview" width="120" height="120" class="wardrobe-preview-canvas"></canvas>
+          <small class="role-tag">Updates your avatar instantly</small>
+        </div>
+
+        <div class="glass-card wardrobe-controls">
+          <div class="wardrobe-group">
+            <span class="pixel-label">HOODIE COLOR</span>
+            <label class="sync-toggle">
+              <input type="checkbox" id="syncHoodieAccent" />
+              <span>Auto-sync with pull-cord accent color</span>
+            </label>
+            <div class="hoodie-swatches" id="hoodieSwatches">
+              <button type="button" class="hoodie-swatch" data-hoodie="#2563EB" style="--swatch:#2563EB" title="Electric Blue"></button>
+              <button type="button" class="hoodie-swatch" data-hoodie="#8B5CF6" style="--swatch:#8B5CF6" title="Cyber Purple"></button>
+              <button type="button" class="hoodie-swatch" data-hoodie="#10B981" style="--swatch:#10B981" title="Matrix Green"></button>
+              <button type="button" class="hoodie-swatch" data-hoodie="#F59E0B" style="--swatch:#F59E0B" title="Solar Amber"></button>
+              <button type="button" class="hoodie-swatch" data-hoodie="#F43F5E" style="--swatch:#F43F5E" title="Neon Crimson"></button>
+              <button type="button" class="hoodie-swatch" data-hoodie="#06B6D4" style="--swatch:#06B6D4" title="Ice Cyan"></button>
+              <button type="button" class="hoodie-swatch" data-hoodie="#E2E8F0" style="--swatch:#E2E8F0" title="Clean Slate"></button>
+            </div>
+          </div>
+
+          <div class="wardrobe-group">
+            <span class="pixel-label">ACCESSORY</span>
+            <div class="accessory-grid" id="accessoryGrid">
+              <button type="button" class="mode-pill accessory-btn" data-acc="none">None</button>
+              <button type="button" class="mode-pill accessory-btn" data-acc="sunglasses">🕶️ Sunglasses</button>
+              <button type="button" class="mode-pill accessory-btn" data-acc="backpack">🎒 Laptop Backpack</button>
+              <button type="button" class="mode-pill accessory-btn" data-acc="hoodie-up">🧥 Hoodie-Up Mode</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </template>
+
+  <!-- Collectible Hackverse Passport Modal -->
+  <template id="tpl-passport">
+    <div class="modal-stack">
+      <p class="prose-intro" id="passportSummary">
+        Explore Hackverse Town to unlock all 4 badges and earn a glowing pixel crown for your avatar!
+      </p>
+      <div id="passportGrid" class="passport-grid"></div>
+    </div>
+  </template>
+
+  <script src="js/audio.js"></script>
+  <script src="js/engine.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>
