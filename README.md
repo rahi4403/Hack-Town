@@ -61,3 +61,6 @@ Then open **http://localhost:8080/**.
 
 - **Desktop:** `WASD` / `Arrow Keys` to walk · `SPACE` / `E` to interact · Click-and-drag to pan camera · `F3` Dev Inspector · `ESC` close modal
 - **Mobile:** On-screen virtual D-pad + `A` button
+
+## Deployed Link
+https://hackcommunity-town.netlify.app/
