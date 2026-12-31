@@ -526,52 +526,7 @@
       </form>
 
       <div class="events-grid" data-role="events-grid">
-        <article class="glass-card event-card event-featured" data-category="past">
-          <div class="event-card-head">
-            <span class="status-badge status-completed">COMPLETED • NATIONAL HACKATHON</span>
-            <span class="partner-pill">In collaboration with React Kolkata</span>
-          </div>
-          <h3>OpenVerse National Hackathon</h3>
-          <p>
-            Our flagship national-level hackathon bringing together student innovators, designers, and developers across India to ideate, build working prototypes, and pitch live before industry judges.
-          </p>
-          <div class="event-card-foot">
-            <a href="https://unstop.com/p/openverse-national-hackathon-hack-community-1801277" target="_blank" rel="noopener noreferrer" class="btn-primary btn-sm">
-              <span>VIEW ON UNSTOP</span>
-              <span aria-hidden="true">↗</span>
-            </a>
-          </div>
-        </article>
-
-        <article class="glass-card event-card event-teaser" data-category="upcoming">
-          <div class="event-card-head">
-            <span class="status-badge status-upcoming">UPCOMING • LIVE SPRINT</span>
-          </div>
-          <h3>Coming Soon — Next Build Sprint</h3>
-          <p>
-            A fast-paced, mentorship-driven live coding sprint crafted for builders who love shipping prototypes against the clock. Dates and problem statements dropping soon.
-          </p>
-          <div class="event-card-foot">
-            <button type="button" class="btn-ghost btn-sm" data-open-modal="contact" data-subject="Join the Community">
-              Get Notified →
-            </button>
-          </div>
-        </article>
-
-        <article class="glass-card event-card event-teaser" data-category="upcoming">
-          <div class="event-card-head">
-            <span class="status-badge status-upcoming">TEASER • FLAGSHIP</span>
-          </div>
-          <h3>Season 2 Flagship Hackathon (TBD)</h3>
-          <p>
-            Bigger tracks, sharper problem statements, and national community energy. Stay tuned as we announce Season 2 partners, prizes, and registration timelines.
-          </p>
-          <div class="event-card-foot">
-            <button type="button" class="btn-ghost btn-sm" data-open-modal="partners">
-              Sponsor / Partner →
-            </button>
-          </div>
-        </article>
+        <!-- Populated dynamically from js/eventsData.js + custom localStorage events -->
       </div>
     </div>
   </template>
@@ -876,6 +831,48 @@
     </div>
   </template>
 
+  <!-- Separate "+ Add Winner" / "Edit Winner" Modal (No Project Title Field) -->
+  <div id="winnerModalBackdrop" class="modal-backdrop winner-modal-backdrop" aria-hidden="true">
+    <div class="modal-dialog winner-modal-dialog" role="dialog" aria-modal="true" aria-labelledby="winnerModalTitle">
+      <div class="modal-glow-bar"></div>
+      <header class="modal-header">
+        <div class="modal-heading-group">
+          <span class="modal-eyebrow">WINNER 🏆</span>
+          <h2 id="winnerModalTitle" class="modal-title">Add Winning Team</h2>
+        </div>
+        <button type="button" id="winnerModalCloseBtn" class="modal-close-btn" aria-label="Close winner modal (ESC)">
+          <span>ESC</span>
+          <span class="close-x" aria-hidden="true">×</span>
+        </button>
+      </header>
+      <div class="modal-body">
+        <form id="winnerForm" class="winner-form" novalidate>
+          <label class="field">
+            <span>Event *</span>
+            <select id="winnerEventSelect" name="eventId" required></select>
+          </label>
+          <label class="field">
+            <span>Winning Team Name *</span>
+            <input type="text" id="winnerTeamInput" name="teamName" placeholder="e.g. ByteBuilders" maxlength="60" required />
+          </label>
+          <label class="field">
+            <span>GitHub Repository URL *</span>
+            <input type="url" id="winnerGithubInput" name="githubUrl" placeholder="https://github.com/team/project-repo" required />
+          </label>
+          <small class="field-error" id="winnerFormErr"></small>
+          <div class="winner-form-actions">
+            <button type="button" id="winnerCancelBtn" class="btn-ghost btn-sm">Cancel</button>
+            <button type="submit" class="btn-primary btn-sm">
+              <span>SAVE WINNER</span>
+              <span aria-hidden="true">🏆</span>
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <script src="js/eventsData.js"></script>
   <script src="js/audio.js"></script>
   <script src="js/engine.js"></script>
   <script src="js/app.js"></script>

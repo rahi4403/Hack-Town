@@ -11,6 +11,7 @@
   const STORAGE_THEME = "hackverse_theme";
   const STORAGE_ACCENT = "hackverse_accent";
   const STORAGE_EVENTS = "hackverse_custom_events";
+  const STORAGE_WINNERS = "hackverse_event_winners";
   const STORAGE_WALL = "hackverse_builders_wall";
   const STORAGE_AVATAR = "hackverse_avatar";
 
@@ -831,9 +832,144 @@
     if (e.target === modalBackdrop) closeModal();
   });
 
+  let winnerOverrides = loadWinners();
+  let activeEventTabs = {}; // preserves Overview vs Winner tab per event id
+  let activeEventsGrids = []; // refresh functions for both modal & Classic View
+
+  const winnerModalBackdrop = document.getElementById("winnerModalBackdrop");
+  const winnerModalTitle = document.getElementById("winnerModalTitle");
+  const winnerModalCloseBtn = document.getElementById("winnerModalCloseBtn");
+  const winnerCancelBtn = document.getElementById("winnerCancelBtn");
+  const winnerForm = document.getElementById("winnerForm");
+  const winnerEventSelect = document.getElementById("winnerEventSelect");
+  const winnerTeamInput = document.getElementById("winnerTeamInput");
+  const winnerGithubInput = document.getElementById("winnerGithubInput");
+  const winnerFormErr = document.getElementById("winnerFormErr");
+  let winnerModalOpen = false;
+
+  function loadWinners() {
+    try {
+      const raw = localStorage.getItem(STORAGE_WINNERS);
+      const parsed = raw ? JSON.parse(raw) : {};
+      return parsed && typeof parsed === "object" ? parsed : {};
+    } catch (_) {
+      return {};
+    }
+  }
+
+  function saveWinners() {
+    try { localStorage.setItem(STORAGE_WINNERS, JSON.stringify(winnerOverrides)); } catch (_) {}
+  }
+
+  function getAllEvents() {
+    const base = Array.isArray(window.EVENTS_DATA) ? window.EVENTS_DATA : [];
+    const customMapped = customEvents.map((ev) => ({
+      id: ev.id,
+      title: ev.name,
+      category: ev.category === "past" ? "past" : "upcoming",
+      featured: false,
+      isCustom: true,
+      badgeClass: ev.category === "past" ? "status-completed" : "status-upcoming",
+      badgeText: ev.category === "past" ? "COMPLETED • ADDED EVENT" : "UPCOMING • ADDED EVENT",
+      partnerPill: null,
+      description: "Added directly inside Hackverse Town. Open the link below to view details or register.",
+      actionType: "link",
+      actionLabel: "OPEN EVENT",
+      actionUrl: ev.url,
+      winner: null,
+    }));
+    return [...base, ...customMapped];
+  }
+
+  function getEventWinner(ev) {
+    if (ev.id in winnerOverrides) {
+      return winnerOverrides[ev.id];
+    }
+    return ev.winner || null;
+  }
+
+  function openWinnerModal(eventId) {
+    const events = getAllEvents();
+    winnerEventSelect.innerHTML = "";
+    events.forEach((ev) => {
+      const opt = document.createElement("option");
+      opt.value = ev.id;
+      opt.textContent = ev.title;
+      winnerEventSelect.appendChild(opt);
+    });
+    if (eventId) winnerEventSelect.value = eventId;
+
+    const targetEv = events.find((e) => e.id === winnerEventSelect.value);
+    const existing = targetEv ? getEventWinner(targetEv) : null;
+    winnerModalTitle.textContent = existing ? "Edit Winning Team" : "Add Winning Team";
+    winnerTeamInput.value = existing ? existing.teamName : "";
+    winnerGithubInput.value = existing ? existing.githubUrl : "";
+    winnerFormErr.textContent = "";
+
+    winnerModalOpen = true;
+    winnerModalBackdrop.classList.add("open");
+    winnerModalBackdrop.setAttribute("aria-hidden", "false");
+    setTimeout(() => winnerTeamInput.focus(), 60);
+    if (window.HackAudio) window.HackAudio.playBlip(600, 0.04, "triangle", 0.036);
+  }
+
+  function closeWinnerModal() {
+    if (!winnerModalOpen) return;
+    winnerModalOpen = false;
+    winnerModalBackdrop.classList.remove("open");
+    winnerModalBackdrop.setAttribute("aria-hidden", "true");
+    winnerFormErr.textContent = "";
+  }
+
+  winnerEventSelect.addEventListener("change", () => {
+    const targetEv = getAllEvents().find((e) => e.id === winnerEventSelect.value);
+    const existing = targetEv ? getEventWinner(targetEv) : null;
+    winnerModalTitle.textContent = existing ? "Edit Winning Team" : "Add Winning Team";
+    winnerTeamInput.value = existing ? existing.teamName : "";
+    winnerGithubInput.value = existing ? existing.githubUrl : "";
+    winnerFormErr.textContent = "";
+  });
+
+  winnerModalCloseBtn.addEventListener("click", closeWinnerModal);
+  winnerCancelBtn.addEventListener("click", closeWinnerModal);
+  winnerModalBackdrop.addEventListener("click", (e) => {
+    if (e.target === winnerModalBackdrop) closeWinnerModal();
+  });
+
+  winnerForm.addEventListener("submit", (e) => {
+    e.preventDefault();
+    winnerFormErr.textContent = "";
+    const eventId = winnerEventSelect.value;
+    const teamName = winnerTeamInput.value.trim();
+    const githubUrl = normalizeEventUrl(winnerGithubInput.value);
+
+    if (teamName.length < 2) {
+      winnerFormErr.textContent = "Please enter the winning team name.";
+      return;
+    }
+    if (!githubUrl) {
+      winnerFormErr.textContent = "Please enter a valid GitHub repository URL (e.g. https://github.com/team/repo).";
+      return;
+    }
+
+    winnerOverrides[eventId] = { teamName, githubUrl };
+    saveWinners();
+    activeEventTabs[eventId] = "winner";
+    refreshAllEventGrids();
+    closeWinnerModal();
+    showToast(`🏆 Saved winner: ${teamName}!`);
+    if (window.HackAudio) window.HackAudio.playSuccess();
+  });
+
+  function refreshAllEventGrids() {
+    activeEventsGrids = activeEventsGrids.filter((fn) => fn());
+  }
+
   window.addEventListener("keydown", (e) => {
     if (e.key === "Escape") {
-      if (matrixTimer) {
+      if (winnerModalOpen) {
+        closeWinnerModal();
+      } else if (matrixTimer) {
         stopMatrixRain();
       } else if (pickerOpen) {
         setPickerOpen(false);
@@ -1063,7 +1199,7 @@
     syncUI();
   }
 
-  /* -------------------- Events Section + `+` Add Event Feature -------------------- */
+  /* -------------------- Events Section + Per-Event Winner Sub-Tab + `+` Add Event -------------------- */
   function wireEventsSection(container) {
     const grid = container.querySelector('[data-role="events-grid"]');
     const tabs = container.querySelectorAll(".filter-tab");
@@ -1081,46 +1217,156 @@
       });
     }
 
-    function renderCustomCards() {
-      // Remove previously rendered custom cards inside this grid
-      grid.querySelectorAll('[data-custom="true"]').forEach((n) => n.remove());
+    function renderEventCards() {
+      if (!document.body.contains(grid)) return false;
+      grid.innerHTML = "";
+      const allEvents = getAllEvents();
 
-      customEvents.forEach((ev) => {
+      allEvents.forEach((ev) => {
+        const winner = getEventWinner(ev);
+        const tabState = activeEventTabs[ev.id] || "overview";
+
         const card = document.createElement("article");
-        card.className = "glass-card event-card";
+        card.className = "glass-card event-card" + (ev.featured ? " event-featured" : ev.isCustom ? "" : " event-teaser");
         card.dataset.category = ev.category === "past" ? "past" : "upcoming";
-        card.dataset.custom = "true";
+        card.dataset.eventId = ev.id;
 
-        const badgeClass = ev.category === "past" ? "status-completed" : "status-upcoming";
-        const badgeText = ev.category === "past" ? "COMPLETED • ADDED EVENT" : "UPCOMING • ADDED EVENT";
+        const partnerHtml = ev.partnerPill
+          ? `<span class="partner-pill">${escapeHtml(ev.partnerPill)}</span>`
+          : "";
+        const removeHtml = ev.isCustom
+          ? `<button type="button" class="event-remove-btn" data-remove-id="${escapeHtml(ev.id)}" title="Remove event" aria-label="Remove ${escapeHtml(ev.title)}">×</button>`
+          : "";
+
+        let actionHtml = "";
+        if (ev.actionType === "link") {
+          actionHtml = `
+            <a href="${escapeHtml(ev.actionUrl)}" target="_blank" rel="noopener noreferrer" class="btn-primary btn-sm">
+              <span>${escapeHtml(ev.actionLabel)}</span>
+              <span aria-hidden="true">↗</span>
+            </a>
+          `;
+        } else if (ev.actionType === "modal") {
+          const subjAttr = ev.actionSubject ? ` data-subject="${escapeHtml(ev.actionSubject)}"` : "";
+          actionHtml = `
+            <button type="button" class="btn-ghost btn-sm" data-open-modal="${escapeHtml(ev.actionModal)}"${subjAttr}>
+              ${escapeHtml(ev.actionLabel)}
+            </button>
+          `;
+        }
+
+        const winnerBodyHtml = winner
+          ? `
+            <div class="winner-card-glass">
+              <div class="winner-team-row">
+                <div class="winner-trophy-badge" aria-hidden="true">🏆</div>
+                <h4 class="winner-team-name">${escapeHtml(winner.teamName)}</h4>
+              </div>
+              <div class="winner-card-actions">
+                <a href="${escapeHtml(winner.githubUrl)}" target="_blank" rel="noopener noreferrer" class="btn-primary btn-sm">
+                  <span>VIEW ON GITHUB</span>
+                  <span aria-hidden="true">↗</span>
+                </a>
+                <button type="button" class="btn-ghost btn-sm" data-edit-winner="${escapeHtml(ev.id)}">
+                  Edit
+                </button>
+              </div>
+            </div>
+          `
+          : `
+            <div class="winner-empty">
+              <p class="winner-empty-text">Winning team hasn't been announced yet.</p>
+              <button type="button" class="btn-primary btn-sm" data-add-winner="${escapeHtml(ev.id)}">
+                <span>+ Add Winner</span>
+              </button>
+            </div>
+          `;
 
         card.innerHTML = `
           <div class="event-card-head">
-            <span class="status-badge ${badgeClass}">${badgeText}</span>
-            <button type="button" class="event-remove-btn" data-remove-id="${escapeHtml(ev.id)}" title="Remove event" aria-label="Remove ${escapeHtml(ev.name)}">×</button>
+            <span class="status-badge ${escapeHtml(ev.badgeClass)}">${escapeHtml(ev.badgeText)}</span>
+            ${partnerHtml}
+            ${removeHtml}
           </div>
-          <h3>${escapeHtml(ev.name)}</h3>
-          <p>Added directly inside Hackverse Town. Open the link below to view details or register.</p>
-          <div class="event-card-foot">
-            <a href="${escapeHtml(ev.url)}" target="_blank" rel="noopener noreferrer" class="btn-primary btn-sm">
-              <span>OPEN EVENT</span>
-              <span aria-hidden="true">↗</span>
-            </a>
+          <h3>${escapeHtml(ev.title)}</h3>
+          <div class="event-subtabs" role="tablist" aria-label="Event details tabs">
+            <button type="button" class="event-subtab${tabState === "overview" ? " active" : ""}" role="tab" aria-selected="${tabState === "overview"}" data-subtab="overview">Overview</button>
+            <button type="button" class="event-subtab${tabState === "winner" ? " active" : ""}" role="tab" aria-selected="${tabState === "winner"}" data-subtab="winner">Winner 🏆</button>
+          </div>
+          <div class="event-tabpanel${tabState === "overview" ? "" : " hidden"}" data-panel="overview">
+            <p>${escapeHtml(ev.description)}</p>
+            <div class="event-card-foot">${actionHtml}</div>
+          </div>
+          <div class="event-tabpanel${tabState === "winner" ? "" : " hidden"}" data-panel="winner">
+            ${winnerBodyHtml}
           </div>
         `;
 
-        card.querySelector("[data-remove-id]").addEventListener("click", () => {
-          customEvents = customEvents.filter((item) => item.id !== ev.id);
-          saveCustomEvents();
-          renderCustomCards();
-          applyFilter();
-          showToast(`Removed "${ev.name}"`);
+        // Wire segmented Overview | Winner sub-tabs
+        const subBtns = card.querySelectorAll(".event-subtab");
+        const ovPanel = card.querySelector('[data-panel="overview"]');
+        const winPanel = card.querySelector('[data-panel="winner"]');
+        subBtns.forEach((sb) => {
+          sb.addEventListener("click", () => {
+            const next = sb.dataset.subtab;
+            activeEventTabs[ev.id] = next;
+            subBtns.forEach((b) => {
+              const active = b === sb;
+              b.classList.toggle("active", active);
+              b.setAttribute("aria-selected", String(active));
+            });
+            ovPanel.classList.toggle("hidden", next !== "overview");
+            winPanel.classList.toggle("hidden", next !== "winner");
+            if (window.HackAudio) window.HackAudio.playBlip(540, 0.036, "triangle", 0.03);
+          });
         });
+
+        // Wire cross-modal links inside Overview tab
+        card.querySelectorAll("[data-open-modal]").forEach((btn) => {
+          btn.addEventListener("click", () => {
+            const dest = btn.dataset.openModal;
+            const subject = btn.dataset.subject || null;
+            if (viewMode === "classic") {
+              const el = document.getElementById(`classic-${dest}`);
+              if (el) el.scrollIntoView({ behavior: "smooth", block: "start" });
+              if (subject) {
+                const sel = classicView.querySelector('select[name="subject"]');
+                if (sel) sel.value = subject;
+              }
+              return;
+            }
+            openModal(dest, subject ? { subject } : {});
+          });
+        });
+
+        // Wire + Add Winner / Edit buttons
+        const addWinBtn = card.querySelector("[data-add-winner]");
+        if (addWinBtn) {
+          addWinBtn.addEventListener("click", () => openWinnerModal(ev.id));
+        }
+        const editWinBtn = card.querySelector("[data-edit-winner]");
+        if (editWinBtn) {
+          editWinBtn.addEventListener("click", () => openWinnerModal(ev.id));
+        }
+
+        // Wire Remove button for custom added events
+        const remBtn = card.querySelector("[data-remove-id]");
+        if (remBtn) {
+          remBtn.addEventListener("click", () => {
+            customEvents = customEvents.filter((item) => item.id !== ev.id);
+            delete winnerOverrides[ev.id];
+            saveCustomEvents();
+            saveWinners();
+            refreshAllEventGrids();
+            showToast(`Removed "${ev.title}"`);
+          });
+        }
 
         grid.appendChild(card);
       });
 
       applyFilter();
+      return true;
     }
 
     tabs.forEach((tab) => {
@@ -1181,13 +1427,14 @@
         saveCustomEvents();
         addForm.reset();
         addForm.classList.add("hidden");
-        renderCustomCards();
+        refreshAllEventGrids();
         showToast(`✅ Added "${name}" to Events!`);
         if (window.HackAudio) window.HackAudio.playSuccess();
       });
     }
 
-    renderCustomCards();
+    activeEventsGrids.push(renderEventCards);
+    renderEventCards();
   }
 
   /* -------------------- Contact Section -------------------- */

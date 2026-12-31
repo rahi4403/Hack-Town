@@ -2011,6 +2011,153 @@ body.postcard-mode .debug-overlay {
   background: rgba(15, 23, 42, 0.06);
 }
 
+/* ==================== PER-EVENT SUB-TABS & WINNER CARD ==================== */
+.event-subtabs {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 3px;
+  margin-bottom: 14px;
+  border-radius: 11px;
+  background: rgba(var(--accent-rgb), 0.08);
+  border: 1px solid rgba(var(--accent-rgb), 0.25);
+}
+
+.event-subtab {
+  border: 0;
+  background: transparent;
+  color: var(--text-muted);
+  font-family: var(--font-mono);
+  font-size: 0.7rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  padding: 6px 12px;
+  border-radius: 8px;
+  cursor: pointer;
+  transition: color 0.2s ease, background 0.22s ease, box-shadow 0.22s ease, transform 0.16s ease;
+}
+
+.event-subtab:hover {
+  color: var(--text);
+  background: rgba(var(--accent-rgb), 0.14);
+}
+
+.event-subtab.active {
+  background: var(--accent);
+  color: var(--accent-contrast);
+  box-shadow: 0 4px 14px rgba(var(--accent-rgb), 0.36);
+}
+
+.event-tabpanel {
+  animation: subtabFadeIn 0.26s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@keyframes subtabFadeIn {
+  from {
+    opacity: 0;
+    transform: translateY(6px) scale(0.99);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.winner-empty {
+  padding: 20px 18px;
+  border-radius: 13px;
+  border: 1px dashed rgba(var(--accent-rgb), 0.42);
+  background: rgba(var(--accent-rgb), 0.05);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 12px;
+}
+
+.winner-empty-text {
+  margin: 0 !important;
+  font-size: 0.88rem !important;
+  color: var(--text-muted) !important;
+}
+
+.winner-card-glass {
+  padding: 18px 20px;
+  border-radius: 14px;
+  border: 1px solid rgba(var(--accent-rgb), 0.55);
+  background: linear-gradient(135deg, rgba(var(--accent-rgb), 0.18), rgba(250, 204, 21, 0.08), var(--card-bg));
+  box-shadow: 0 12px 30px rgba(0, 0, 0, 0.22), 0 0 22px rgba(var(--accent-rgb), 0.14);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  transition: border-color 0.22s ease, box-shadow 0.22s ease, transform 0.2s ease;
+}
+
+.winner-card-glass:hover {
+  border-color: var(--accent);
+  box-shadow: 0 16px 36px rgba(0, 0, 0, 0.28), 0 0 28px rgba(var(--accent-rgb), 0.26);
+  transform: translateY(-1px);
+}
+
+.winner-team-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+
+.winner-trophy-badge {
+  width: 44px;
+  height: 44px;
+  border-radius: 12px;
+  background: linear-gradient(135deg, #FACC15, #F59E0B);
+  color: #0F172A;
+  display: grid;
+  place-items: center;
+  font-size: 1.35rem;
+  box-shadow: 0 6px 18px rgba(245, 158, 11, 0.35);
+  flex-shrink: 0;
+}
+
+.winner-team-name {
+  margin: 0;
+  font-size: 1.16rem;
+  font-weight: 700;
+  color: var(--text);
+  word-break: break-word;
+}
+
+.winner-card-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+/* Dedicated "+ Add Winner" Modal */
+.winner-modal-backdrop {
+  z-index: 72;
+}
+
+.winner-modal-dialog {
+  width: min(100%, 460px);
+}
+
+.winner-form {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.winner-form-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+  margin-top: 4px;
+}
+
 /* ==================== MODAL SYSTEM ==================== */
 .modal-backdrop {
   position: fixed;
